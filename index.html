@@ -1189,6 +1189,7 @@ h1,h2,h3,p{margin:0}svg{display:block;flex:none}[hidden]{display:none!important}
 /* ЖК: зелёный как у Циан (выбор владельца), чтобы не путать с синими домами */
 /* в светлой теме готового токена нет: --surface-container-green там светлый */
 .pin.zk{--c:#2d960c}.pin.zk.gr .cap{box-shadow:0 0 0 1.5px #fff,0 2px 6px rgb(0 0 0/20%)}
+.pin.far .dot{left:-8px;top:-8px;width:16px;height:16px;border-width:2px;box-shadow:0 1px 3px rgb(0 0 0/25%)}.pin.far .hit{left:-18px;top:-18px;width:36px;height:36px}
 .pin.vw{--c:var(--mut);--fg:var(--mut)}.pin.vw .cap b{background:var(--soft);color:var(--mut)}
 .pin.gr .cap{height:32px;padding:0 10px;min-width:32px;justify-content:center;background:var(--c);color:#fff}
 .pin.gr .cap{font-weight:600}
@@ -1821,7 +1822,7 @@ let poly=null;const mks=new Map();let prev=null,pz=null;
 /* Далеко — только числа. Ближе — группы и отдельные дома, продвижение отделяется раньше. С 17-го масштаба каждый дом отдельно */
 const lvl=z=>z<13.5?0:z<15?1:z<17?2:3;
 let cache={};
-/* ЖК не группируются: далеко — кружок с числом объявлений, ближе — ещё и название там, где оно не задевает соседей */
+/* ЖК не группируются: далеко — точка, ближе — кружок с числом объявлений и название там, где оно не задевает соседей */
 const mc=document.createElement('canvas').getContext('2d');
 function complexes(z){mc.font='500 14px House-Lato';const far=lvl(z)<1;
  const G=R.map(o=>{const p=map.project(o.h.ll,z),n=o.L.length;return{m:[o],n,x:p.x,y:p.y,one:true,id:o.h.id,w:o.h.br?36:n>99?42:32}}).sort((a,b)=>b.n-a.n||(a.id<b.id?-1:1));
@@ -1844,7 +1845,7 @@ function pinHtml(g){const v=lvl(map.getZoom());
  const p=g.m[0],h=p.h,n=p.L.length,vw=viewed.has(h.id)&&selId!==h.id,se=selId===h.id;
  const hs=p.L.some(l=>fav.has(l.id))?I.heartR:'',mn=p.L.some(mine)?I.mine:'';
  if(h.br)return[`pin br${vw?' vw':''}${se?' se':''}`,`<span class="cap"><img src="${IMG['logo'+h.br[1]]}" alt=""></span>`,`${h.nm}, ${h.br[0]}, ${ads(n)}`];
- if(h.k==='z'){const nm=g.nm||se;return[`pin zk${nm?'':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:`<span class="cap">${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
+ if(h.k==='z'){const nm=g.nm||se,far=v<1&&!nm;return[`pin zk${nm?'':far?' far':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:far?'':`<span class="cap">${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
  const cl=`pin${p.or?' or':''}${p.pr&&!vw&&!se?' pr':''}${vw?' vw':''}${se?' se':''}`,min=Math.min(...p.L.map(l=>l.us));
  return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}<span>${n>1?'от'+NB:''}${usd(min)}</span>${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
 function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.25),keep=new Set();
