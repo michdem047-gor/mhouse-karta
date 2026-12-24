@@ -1822,13 +1822,24 @@ let poly=null;const mks=new Map();let prev=null,pz=null;
 /* Далеко — только числа. Ближе — группы и отдельные дома, продвижение отделяется раньше. С 17-го масштаба каждый дом отдельно */
 const lvl=z=>z<13.5?0:z<15?1:z<17?2:3;
 let cache={};
-/* ЖК не группируются: далеко — точка, ближе — кружок с числом объявлений и название там, где оно не задевает соседей */
+/* ЖК: рядом никого — число и название на любом масштабе. Стоят вплотную: издалека точки, ближе — группа с общим числом. Логотипы в группы не входят */
 const mc=document.createElement('canvas').getContext('2d');
 function complexes(z){mc.font='500 14px House-Lato';const far=lvl(z)<1;
- const G=R.map(o=>{const p=map.project(o.h.ll,z),n=o.L.length;return{m:[o],n,x:p.x,y:p.y,one:true,id:o.h.id,w:o.h.br?36:n>99?42:32}}).sort((a,b)=>b.n-a.n||(a.id<b.id?-1:1));
- if(!far)for(const g of G){const h=g.m[0].h;if(h.br)continue;const w=42+Math.min(130,mc.measureText(h.nm).width)+(g.m[0].L.some(l=>fav.has(l.id))?16:0);
-  if(G.every(q=>q===g||Math.abs(q.x-g.x)>=(q.w+w)/2+4||Math.abs(q.y-g.y)>=46)){g.w=w;g.nm=true}}
- return G}
+ let U=R.map(o=>{const p=map.project(o.h.ll,z);return{m:[{...o,x:p.x,y:p.y}],br:!!o.h.br}});
+ const calc=g=>{const n=g.m.length;g.n=count(g.m);g.one=n===1;g.x=g.m.reduce((s,p)=>s+p.x,0)/n;g.y=g.m.reduce((s,p)=>s+p.y,0)/n;g.id=(g.one?'':'gz:')+g.m.map(p=>p.h.id).sort().join();g.nm=false;g.sx=0;
+  g.w=g.br?36:g.one?42+Math.min(130,mc.measureText(g.m[0].h.nm).width)+(g.m[0].L.some(l=>fav.has(l.id))?16:0):g.n>99?46:g.n>9?38:32};
+ const cap=(g,sx=g.sx)=>[g.x+sx-g.w/2,g.y-(g.br?47:g.one?39:43),g.x+sx+g.w/2,g.y-11],dot=(g,r)=>[g.x-r,g.y-r,g.x+r,g.y+r];
+ const hit=(a,b,k)=>a[0]<b[2]+k&&b[0]<a[2]+k&&a[1]<b[3]+k&&b[1]<a[3]+k,near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+ U.forEach(calc);U.sort((a,b)=>b.br-a.br||b.n-a.n||(a.id<b.id?-1:1));
+ /* сначала названия: по центру, иначе со сдвигом вправо или влево от точки */
+ const put=U.filter(g=>g.br);let rest=[];
+ for(const g of U){if(g.br)continue;const s=g.w/2-18,sx=[0,s,-s].find(d=>{const c=cap(g,d);return!put.some(q=>hit(c,cap(q),3))&&!U.some(q=>q!==g&&hit(c,dot(q,far?8:5),1))});
+  if(sx!==undefined){g.sx=sx;g.nm=true;put.push(g)}else rest.push(g)}
+ /* кому места не хватило: соседи собираются в группу, одиночки остаются точкой */
+ if(!far)for(const no=new Set();;){let best=null;for(const a of rest)for(const b of rest)if(a.id<b.id&&!no.has(a.id+b.id)){const d=near(a,b);if(d<90&&(!best||d<best.d))best={a,b,d}}
+  if(!best)break;const{a,b}=best,g={m:[...a.m,...b.m]};calc(g);const c=cap(g),oth=rest.filter(q=>q!==a&&q!==b);
+  if(put.some(q=>hit(c,cap(q),2)||hit(c,dot(q,5),1)||hit(dot(g,5),cap(q),1))||oth.some(q=>q.one?hit(c,dot(q,8),1):hit(c,cap(q),2)))no.add(a.id+b.id);else rest=[...oth,g]}
+ return[...put,...rest]}
 function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.k==='z')return complexes(z);
  const v=lvl(z),P=R.map(o=>{const p=map.project(o.h.ll,z);return{...o,x:p.x,y:p.y,pr:o.L.some(l=>l.pr),or:o.L.some(l=>l.or)}});
  P.sort((a,b)=>(v===2?b.pr-a.pr:0)||b.L.length-a.L.length||(a.h.id<b.h.id?-1:1));
@@ -1841,11 +1852,11 @@ function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.
  if(v===1||v===2)for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i],b=G[j],fr=g=>v===2&&g.m[0].pr;if(fr(a)||fr(b)||a.one&&b.one&&v===2)continue;if(Math.abs(a.x-b.x)<(a.one||b.one?74:48)&&Math.abs(a.y-b.y)<40){a.m.push(...b.m);put(a);G.splice(j,1);j=i}}
  cache={key,v:G,z};return G}
 function pinHtml(g){const v=lvl(map.getZoom());
- if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${vw?' vw':''}${pr?' pr':''}`,`<span class="cap">${nf(g.n)}</span>`,`Группа, ${ads(g.n)}`]}
+ if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${F.k==='z'?' zk':''}${vw?' vw':''}${pr?' pr':''}`,`<span class="cap">${nf(g.n)}</span>`,`Группа, ${ads(g.n)}`]}
  const p=g.m[0],h=p.h,n=p.L.length,vw=viewed.has(h.id)&&selId!==h.id,se=selId===h.id;
  const hs=p.L.some(l=>fav.has(l.id))?I.heartR:'',mn=p.L.some(mine)?I.mine:'';
  if(h.br)return[`pin br${vw?' vw':''}${se?' se':''}`,`<span class="cap"><img src="${IMG['logo'+h.br[1]]}" alt=""></span>`,`${h.nm}, ${h.br[0]}, ${ads(n)}`];
- if(h.k==='z'){const nm=g.nm||se,far=v<1&&!nm;return[`pin zk${nm?'':far?' far':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:far?'':`<span class="cap">${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
+ if(h.k==='z'){const nm=g.nm||se,far=!nm;return[`pin zk${nm?'':far?' far':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:far?'':`<span class="cap">${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
  const cl=`pin${p.or?' or':''}${p.pr&&!vw&&!se?' pr':''}${vw?' vw':''}${se?' se':''}`,min=Math.min(...p.L.map(l=>l.us));
  return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}<span>${n>1?'от'+NB:''}${usd(min)}</span>${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
 function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.25),keep=new Set();
@@ -1856,7 +1867,7 @@ function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.2
    const el=m.getElement();el.innerHTML=`<div class="${c}" style="--d:${-(mks.size*37%20)/10}s"><span class="hit"></span>${h}<span class="dot"></span></div>`;m.c=c+h;
    if(old){const f=find1(g.m[0].h.id);const pin=el.firstChild;if(f){const p0=map.latLngToLayerPoint(f.ll),p1=map.latLngToLayerPoint(ll);pin.style.setProperty('--dx',p0.x-p1.x+'px');pin.style.setProperty('--dy',p0.y-p1.y+'px')}else pin.style.setProperty('--o',0);pin.classList.add('sp')}
   }else{m.setLatLng(ll);if(m.c!==c+h){m.c=c+h;const pin=m.getElement().firstChild;pin.className=c;pin.innerHTML=`<span class="hit"></span>${h}<span class="dot"></span>`}}
-  m.g=g;m.setZIndexOffset(g.one&&g.m[0].h.id===selId?5000:g.one&&g.m[0].pr?800:0);m.getElement().setAttribute('aria-label',a);m.getElement().setAttribute('role','button')}
+  m.g=g;m.setZIndexOffset(g.br?9000:g.one&&g.m[0].h.id===selId?5000:g.one&&g.m[0].pr?800:0);m.getElement().setAttribute('aria-label',a);m.getElement().setAttribute('role','button')}
  for(const[k,m]of mks)if(!keep.has(k)){m.remove();mks.delete(k)}
  prev=G.map(g=>({ll:map.unproject([g.x,g.y],z),ids:new Set(g.m.map(p=>p.h.id))}));pz=z;
  $('[data-a=zin]').disabled=z>=18;$('[data-a=zout]').disabled=z<=11}
