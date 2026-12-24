@@ -1186,6 +1186,9 @@ h1,h2,h3,p{margin:0}svg{display:block;flex:none}[hidden]{display:none!important}
 .pin.pr .dot{left:-8px;top:-8px;width:16px;height:16px;border-width:2px}.pin.pr .cap{bottom:14px}
 .pin.pr::before{content:"";position:absolute;left:-18px;top:-18px;width:36px;height:36px;border-radius:50%;background:var(--c);opacity:.25;animation:pu 2s cubic-bezier(.2,.6,.4,1) var(--d,0s) infinite}
 @keyframes pu{0%{transform:scale(.4);opacity:.5}75%,100%{transform:scale(1.3);opacity:0}}
+/* ЖК: тёмно-зелёный, чтобы не путать с синими домами */
+/* в светлой теме готового токена нет: --surface-container-green там светлый */
+.pin.zk{--c:#005c0a}.pin.zk.gr .cap{box-shadow:0 0 0 1.5px #fff,0 2px 6px rgb(0 0 0/20%)}
 .pin.vw{--c:var(--mut);--fg:var(--mut)}.pin.vw .cap b{background:var(--soft);color:var(--mut)}
 .pin.gr .cap{height:32px;padding:0 10px;min-width:32px;justify-content:center;background:var(--c);color:#fff}
 .pin.gr .cap{font-weight:600}
@@ -1753,9 +1756,9 @@ const HOMES=DATA.H.map((a,i)=>{const r=rng(i*131+5),q=r(),n=q<.44?1:q<.8?2+(r()*
  const h={id:'h'+i,k:'v',ll:[a[0],a[1]],ad:a[2],ds:a[3]};h.L=mkList(h,i,n,{pm:1380*DK[a[3]]*(.9+r()*.25),fl:[4,5,5,9,9,10,12][r()*7|0],pr:r()<.17,or:r()<.09});return h});
 const ZN=['Арча','Южный парк','Ала-Тоо','Восток','Чынар','Рассвет','Мурас','Жетиген','Ырыс','Береке','Аврора','Горизонт','Тянь-Шань','Акация','Орион','Сайран','Тулпар','Радуга','Вершина','Символ','Манас-Сити','Достук','Нур','Алтын','Парковый','Айтыш','Ак-Кеме','Байтик','Береста','Кристалл','Ботаника','Ривьера'];
 const ZB=['Панорама','Созвездие','Ала-Арча Парк','Полярис','Тулпар Холл','Триумф','Новый берег','Орбита'];
-const ZHK=DATA.Z.map((a,i)=>{const r=rng(i*977+3),b=i%5===1,n=!b&&r()<.2?1:6+(r()*40|0),dn=r()<.55;
+const ZHK=DATA.Z.map((a,i)=>{const r=rng(i*977+3),b=i%5===1,q=b?1:r(),n=q<.1?0:q<.2?1:6+(r()*40|0),dn=r()<.55;
  const h={id:'z'+i,k:'z',ll:[a[0],a[1]],ad:a[2],ds:a[3],pic:[6,6,4,6][i%4],br:b?DEV[(i/5|0)%2]:null,nm:'ЖК '+(b?ZB[(i/5|0)%8]:ZN[i%ZN.length]),st:dn?'Сдан':'Сдача во 2 кв. 2027',dn,kl:['Комфорт','Бизнес','Премиум'][r()*3|0]};
- const pm={'Комфорт':1250,'Бизнес':1550,'Премиум':1950}[h.kl]*DK[a[3]];h.L=mkList(h,1000+i,n,{pm,fl:[10,12,14,16][r()*4|0],dev:h.br||['Застройщик ЖК'],zh:1});h.sq=Math.floor(Math.min(...h.L.map(l=>l.pm))*RATE/500)*500;return h});
+ const pm={'Комфорт':1250,'Бизнес':1550,'Премиум':1950}[h.kl]*DK[a[3]];h.L=mkList(h,1000+i,n,{pm,fl:[10,12,14,16][r()*4|0],dev:h.br||['Застройщик ЖК'],zh:1});h.sq=n&&Math.floor(Math.min(...h.L.map(l=>l.pm))*RATE/500)*500;return h});
 const HM=new Map([...HOMES,...ZHK].map(h=>[h.id,h])),home=l=>HM.get(l.h);
 const AVG=(()=>{const a=[...LST.values()].filter(l=>home(l).k==='v'),o={};for(const d in DK){const q=a.filter(l=>home(l).ds===d);o[d]=q.reduce((s,l)=>s+l.pm,0)/q.length}return o})();
 /* своё объявление — в доме рядом со стартовой точкой */
@@ -1772,8 +1775,10 @@ const num=s=>+String(s).replace(/\D/g,'')||0;
 function inPoly(ll,p){let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[d,e]=p[j];if((b>ll[1])!==(e>ll[1])&&ll[0]<(d-a)*(ll[1]-b)/(e-b)+a)c=!c}return c}
 function lots(h,f){const p0=num(f.p0),p1=num(f.p1),a0=num(f.a0),a1=num(f.a1);
  return h.L.filter(l=>{const v=(f.per==='m2'?l.pm:l.us)*(f.cur==='$'?1:RATE);return(!f.rooms.length||f.rooms.includes(Math.min(l.rooms,5)))&&(!p0||v>=p0)&&(!p1||v<=p1)&&(!a0||l.m2>=a0)&&(!a1||l.m2<=a1)})}
+/* ЖК без объявлений остаётся на карте, пока не заданы комнаты, цена или площадь */
+const byLot=f=>f.rooms.length||num(f.p0)||num(f.p1)||num(f.a0)||num(f.a1);
 function find(f,ar=area){const q=f.q.trim().toLowerCase(),out=[];
- for(const h of f.k==='v'?HOMES:ZHK){if(f.ds&&h.ds!==f.ds||f.st&&(f.st==='Сдан')!==h.dn||f.kl&&h.kl!==f.kl||q&&!((h.nm||'')+' '+h.ad+' '+h.ds).toLowerCase().includes(q)||ar&&!inPoly(h.ll,ar))continue;const L=lots(h,f);if(L.length)out.push({h,L})}
+ for(const h of f.k==='v'?HOMES:ZHK){if(f.ds&&h.ds!==f.ds||f.st&&(f.st==='Сдан')!==h.dn||f.kl&&h.kl!==f.kl||q&&!((h.nm||'')+' '+h.ad+' '+h.ds).toLowerCase().includes(q)||ar&&!inPoly(h.ll,ar))continue;const L=lots(h,f);if(L.length||h.k==='z'&&!h.L.length&&!byLot(f))out.push({h,L})}
  return out}
 let R=[],ver=0;const count=r=>r.reduce((s,o)=>s+o.L.length,0);
 function order(L){const s=[...L],by=[(a,b)=>(a.pr||9)-(b.pr||9)||b.or-a.or||a.ago-b.ago,(a,b)=>a.ago-b.ago,(a,b)=>a.us-b.us,(a,b)=>b.us-a.us,(a,b)=>a.pm-b.pm,(a,b)=>b.pm-a.pm,(a,b)=>b.v-a.v,(a,b)=>b.lk-a.lk];return s.sort(by[sortBy])}
@@ -1816,24 +1821,32 @@ let poly=null;const mks=new Map();let prev=null,pz=null;
 /* Далеко — только числа. Ближе — группы и отдельные дома, продвижение отделяется раньше. С 17-го масштаба каждый дом отдельно */
 const lvl=z=>z<13.5?0:z<15?1:z<17?2:3;
 let cache={};
-function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;
- const v=lvl(z),zh=F.k==='z',P=R.map(o=>{const p=map.project(o.h.ll,z);return{...o,x:p.x,y:p.y,pr:!zh&&o.L.some(l=>l.pr),or:!zh&&o.L.some(l=>l.or),solo:zh&&o.h.br&&v>0}});
- P.sort((a,b)=>(b.solo?1:0)-(a.solo?1:0)||(v===2?b.pr-a.pr:0)||b.L.length-a.L.length||(a.h.id<b.h.id?-1:1));
+/* ЖК не группируются: далеко — кружок с числом объявлений, ближе — ещё и название там, где оно не задевает соседей */
+const mc=document.createElement('canvas').getContext('2d');
+function complexes(z){mc.font='500 14px House-Lato';const far=lvl(z)<1;
+ const G=R.map(o=>{const p=map.project(o.h.ll,z),n=o.L.length;return{m:[o],n,x:p.x,y:p.y,one:true,id:o.h.id,w:o.h.br?36:n>99?42:32}}).sort((a,b)=>b.n-a.n||(a.id<b.id?-1:1));
+ if(!far)for(const g of G){const h=g.m[0].h;if(h.br)continue;const w=42+Math.min(130,mc.measureText(h.nm).width)+(g.m[0].L.some(l=>fav.has(l.id))?16:0);
+  if(G.every(q=>q===g||Math.abs(q.x-g.x)>=(q.w+w)/2+4||Math.abs(q.y-g.y)>=46)){g.w=w;g.nm=true}}
+ return G}
+function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.k==='z')return complexes(z);
+ const v=lvl(z),P=R.map(o=>{const p=map.project(o.h.ll,z);return{...o,x:p.x,y:p.y,pr:o.L.some(l=>l.pr),or:o.L.some(l=>l.or)}});
+ P.sort((a,b)=>(v===2?b.pr-a.pr:0)||b.L.length-a.L.length||(a.h.id<b.h.id?-1:1));
  const G=[];for(const p of P){let g=null;
-  if(v<3&&!p.solo)for(const q of G){const s=q.m[0];if(s.solo||v===2&&s.pr&&!p.pr)continue;const dx=Math.abs(s.x-p.x),dy=Math.abs(s.y-p.y);
-   if(v===2?(zh?dx<118&&dy<40:dx<106&&dy<38):Math.hypot(dx,dy)<(v?72:88)){g=q;break}}
+  if(v<3)for(const q of G){const s=q.m[0];if(v===2&&s.pr&&!p.pr)continue;const dx=Math.abs(s.x-p.x),dy=Math.abs(s.y-p.y);
+   if(v===2?dx<106&&dy<38:Math.hypot(dx,dy)<(v?72:88)){g=q;break}}
   g?g.m.push(p):G.push({m:[p]})}
  const put=g=>{const n=g.m.length;g.n=count(g.m);g.x=g.m.reduce((s,p)=>s+p.x,0)/n;g.y=g.m.reduce((s,p)=>s+p.y,0)/n;g.one=n===1&&(v>0);g.id=(g.one?'':'g'+v+':')+g.m.map(p=>p.h.id).sort().join()};G.forEach(put);
  /* группы, которые налезли друг на друга или на обычный пин, слить */
- if(v===1||v===2)for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i],b=G[j],fr=g=>g.m[0].solo||v===2&&g.m[0].pr;if(fr(a)||fr(b)||a.one&&b.one&&v===2)continue;if(Math.abs(a.x-b.x)<(a.one||b.one?74:48)&&Math.abs(a.y-b.y)<40){a.m.push(...b.m);put(a);G.splice(j,1);j=i}}
+ if(v===1||v===2)for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i],b=G[j],fr=g=>v===2&&g.m[0].pr;if(fr(a)||fr(b)||a.one&&b.one&&v===2)continue;if(Math.abs(a.x-b.x)<(a.one||b.one?74:48)&&Math.abs(a.y-b.y)<40){a.m.push(...b.m);put(a);G.splice(j,1);j=i}}
  cache={key,v:G,z};return G}
 function pinHtml(g){const v=lvl(map.getZoom());
  if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${vw?' vw':''}${pr?' pr':''}`,`<span class="cap">${nf(g.n)}</span>`,`Группа, ${ads(g.n)}`]}
  const p=g.m[0],h=p.h,n=p.L.length,vw=viewed.has(h.id)&&selId!==h.id,se=selId===h.id;
  const hs=p.L.some(l=>fav.has(l.id))?I.heartR:'',mn=p.L.some(mine)?I.mine:'';
  if(h.br)return[`pin br${vw?' vw':''}${se?' se':''}`,`<span class="cap"><img src="${IMG['logo'+h.br[1]]}" alt=""></span>`,`${h.nm}, ${h.br[0]}, ${ads(n)}`];
+ if(h.k==='z'){const nm=g.nm||se;return[`pin zk${nm?'':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:`<span class="cap">${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
  const cl=`pin${p.or?' or':''}${p.pr&&!vw&&!se?' pr':''}${vw?' vw':''}${se?' se':''}`,min=Math.min(...p.L.map(l=>l.us));
- return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}${h.k==='z'?`<span class="nm">${h.nm}</span>`:`<span>${n>1?'от'+NB:''}${usd(min)}</span>`}${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
+ return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}<span>${n>1?'от'+NB:''}${usd(min)}</span>${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
 function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.25),keep=new Set();
  const old=anim&&prev,find1=id=>old&&old.find(g=>g.ids.has(id));
  for(const g of G){const ll=map.unproject([g.x,g.y],z);if(!b.contains(ll))continue;keep.add(g.id);
@@ -1895,7 +1908,7 @@ const V={
   feed($('.cards',el),order(r),$('.body',el))},
  zhk(o,el){const h=HM.get(o.id),r=(R.find(x=>x.h===h)||{L:h.L}).L;
   el.innerHTML=`<button class="veil" data-a="back" aria-label="Закрыть карточку"></button><section class="sheet" role="dialog" aria-label="${h.nm}"><div class="grab"></div><div class="body" style="padding-top:10px">${h.br?`<div class="dev"><img src="${IMG['logo'+h.br[1]]}" alt=""><span>${h.br[0]}<small>Застройщик</small></span></div>`:''}<div class="ph"><img src="${IMG['p'+h.pic]}" alt=""><span class="bdg"><span class="bd w${h.dn?'':' bl'}"><i></i>${h.st}</span>${o.was?`<span class="bd k">${ico('Interface / Check_Big|16',1,12)}Вы смотрели</span>`:''}</span></div>
-<h2 style="font:600 18px/24px 'House-Lato';margin-top:12px">${h.nm}</h2><p style="color:var(--b);font-weight:500">от${NB}${som(h.sq)} за${NB}м²</p><p class="mt" style="margin:4px 0 12px">Бишкек, ${h.ad}</p><div class="acts" style="grid-template-columns:1fr 1fr;gap:12px"><button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button></div><button class="btn s" style="width:100%;margin-top:12px" data-a="zads" data-v="${h.id}">Посмотреть ${ads(r.length)}</button></div></section>`},
+<h2 style="font:600 18px/24px 'House-Lato';margin-top:12px">${h.nm}</h2>${h.sq?`<p style="color:var(--b);font-weight:500">от${NB}${som(h.sq)} за${NB}м²</p>`:''}<p class="mt" style="margin:4px 0 12px">Бишкек, ${h.ad}</p><div class="acts" style="grid-template-columns:1fr 1fr;gap:12px"><button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button></div>${r.length?`<button class="btn s" style="width:100%;margin-top:12px" data-a="zads" data-v="${h.id}">Посмотреть ${ads(r.length)}</button>`:`<p style="margin-top:16px;text-align:center;color:var(--mut)">Сейчас нет объявлений</p>`}</div></section>`},
  sort(o,el){el.innerHTML=pick('Сортировать',SORT.map((t,i)=>[String(i),glue(t)]),sortBy)},
  dist(o,el){el.innerHTML=pick('Районы',[['','Весь Бишкек'],...Object.keys(DK).map(d=>[d,d+' район'])],o.d?D.ds:F.ds)},
  st(o,el){el.innerHTML=pick('Статус объекта',[['','Любой'],['Сдан','Сдан'],['Строится','Строится']],F.st)},
@@ -1950,7 +1963,7 @@ function grab(el){const s=$('.sheet',el);for(const g of[$('.grab',el),$('.sh',el
 let fit=null,listV='',lastW='';
 const fitAll=()=>{if(!R.length)return;map.flyToBounds(L.latLngBounds(R.map(o=>o.h.ll)).pad(.08),{duration:.7,maxZoom:17})};
 function refresh(go){R=find(F);ver++;chips();if(poly){poly.remove();poly=null}if(area)poly=L.polygon(area,{color:'#006cd8',weight:1.5,fillColor:'#006cd8',fillOpacity:.2,interactive:false}).addTo(map);
- const n=count(R);$('.none').hidden=!!n;$('#map .leaflet-control-attribution').style.visibility=n?'':'hidden';$('#mapfabs').hidden=!n;
+ const n=count(R);$('.none').hidden=!!R.length;$('#map .leaflet-control-attribution').style.visibility=R.length?'':'hidden';$('#mapfabs').hidden=!R.length;
  const where=F.k+F.ds+F.q+(area?1:0);if(go&&where===lastW&&baseOn&&R.some(o=>map.getBounds().contains(o.h.ll)))go=0;lastW=where;
  if(S.base==='map'){if(go)fitAll();draw()}else if(go)fit=fitAll;if(S.base==='list')drawList()}
 function drawList(){listV=ver+'|'+sortBy;const b=$('#list .body'),L=order(R.flatMap(o=>o.L));b.scrollTop=0;
