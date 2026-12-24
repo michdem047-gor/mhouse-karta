@@ -1764,8 +1764,10 @@ const HOMES=DATA.H.map((a,i)=>{const r=rng(i*131+5),q=r(),n=q<.44?1:q<.8?2+(r()*
  const h={id:'h'+i,k:'v',ll:[a[0],a[1]],ad:a[2],ds:a[3]};h.L=mkList(h,i,n,{pm:1380*DK[a[3]]*(.9+r()*.25),fl:[4,5,5,9,9,10,12][r()*7|0],pr:r()<.17,or:r()<.09});return h});
 const ZN=['Арча','Южный парк','Ала-Тоо','Восток','Чынар','Рассвет','Мурас','Жетиген','Ырыс','Береке','Аврора','Горизонт','Тянь-Шань','Акация','Орион','Сайран','Тулпар','Радуга','Вершина','Символ','Манас-Сити','Достук','Нур','Алтын','Парковый','Айтыш','Ак-Кеме','Байтик','Береста','Кристалл','Ботаника','Ривьера'];
 const ZB=['Панорама','Созвездие','Ала-Арча Парк','Полярис','Тулпар Холл','Триумф','Новый берег','Орбита'];
+/* два ЖК на соседних участках (12 м): не расходятся даже на самом крупном масштабе */
+{const a=DATA.Z[9],b=DATA.Z[14];b[0]=a[0]+.00006;b[1]=a[1]+.00011;b[2]=a[2]+'/1';b[3]=a[3]}
 const ZHK=DATA.Z.map((a,i)=>{const r=rng(i*977+3),b=i%5===1,q=b?1:r(),n=q<.1?0:q<.2?1:6+(r()*40|0),dn=r()<.55;
- const h={id:'z'+i,k:'z',ll:[a[0],a[1]],ad:a[2],ds:a[3],pic:[6,6,4,6][i%4],br:b?DEV[(i/5|0)%2]:null,nm:'ЖК '+(b?ZB[(i/5|0)%8]:ZN[i%ZN.length]),st:dn?'Сдан':'Сдача во 2 кв. 2027',dn,kl:['Комфорт','Бизнес','Премиум'][r()*3|0]};
+ const h={id:'z'+i,k:'z',ll:[a[0],a[1]],ad:a[2],ds:a[3],pic:i===14?4:i===9?6:[6,6,4,6][i%4],br:b?DEV[(i/5|0)%2]:null,nm:'ЖК '+(b?ZB[(i/5|0)%8]:ZN[i%ZN.length]),st:dn?'Сдан':'Сдача во 2 кв. 2027',dn,kl:['Комфорт','Бизнес','Премиум'][r()*3|0]};
  const pm={'Комфорт':1250,'Бизнес':1550,'Премиум':1950}[h.kl]*DK[a[3]];h.L=mkList(h,1000+i,n,{pm,fl:[10,12,14,16][r()*4|0],dev:h.br||['Застройщик ЖК'],zh:1});h.sq=n&&Math.floor(Math.min(...h.L.map(l=>l.pm))*RATE/500)*500;return h});
 const HM=new Map([...HOMES,...ZHK].map(h=>[h.id,h])),home=l=>HM.get(l.h);
 const AVG=(()=>{const a=[...LST.values()].filter(l=>home(l).k==='v'),o={};for(const d in DK){const q=a.filter(l=>home(l).ds===d);o[d]=q.reduce((s,l)=>s+l.pm,0)/q.length}return o})();
@@ -1887,6 +1889,8 @@ function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.2
 map.on('zoomend',()=>draw(true));map.on('moveend',()=>{if(map.getZoom()===pz)draw(false)});
 function tap(g){if(drawing)return;
  if(g.one)return openHome(g.m[0].h.id);
+ /* приближать бесполезно: эти ЖК не разойдутся и на 18-м масштабе — сразу список */
+ if(F.k==='z'){const ids=new Set(g.m.map(p=>p.h.id)),c=clusters(18).find(q=>ids.has(q.m[0].h.id));if(c&&c.m.length===ids.size&&c.m.every(p=>ids.has(p.h.id)))return push({over:[...S.over,{t:'near',id:[...ids].join()}]})}
  const b=L.latLngBounds(g.m.map(p=>p.h.ll)),z=map.getZoom(),t=Math.min(18,Math.max(z+1,Math.min(z+3,map.getBoundsZoom(b.pad(.15)))));
  map.flyTo(b.getCenter(),Math.round(t*2)/2,{duration:.7})}
 function openHome(id){selId=id;draw();const h=HM.get(id),p=map.latLngToContainerPoint(h.ll),s=map.getSize();
@@ -1933,6 +1937,9 @@ const V={
  house(o,el){const h=HM.get(o.id),r=(R.find(x=>x.h===h)||{L:h.L}).L;
   el.innerHTML=`<button class="veil" data-a="back" aria-label="Закрыть список"></button><section class="sheet${r.length>1?' tall':''}" role="dialog" aria-label="Объявления в доме"><div class="grab"></div><div class="sh"><div><h2>${h.nm?'В'+NB+h.nm+' ':'В'+NB+'доме '}${ads(r.length)}</h2><p>${h.ad}</p></div>${r.length>1?`<button class="ib" data-a="sort" aria-label="Сортировка">${I.sort}</button>`:''}</div><div class="body"><div class="cards"></div></div></section>`;
   feed($('.cards',el),order(r),$('.body',el))},
+ /* ЖК, которые стоят вплотную */
+ near(o,el){const H=o.id.split(',').map(i=>HM.get(i));
+  el.innerHTML=`<button class="veil" data-a="back" aria-label="Закрыть список"></button><section class="sheet tall" role="dialog" aria-label="Жилые комплексы рядом"><div class="grab"></div><div class="sh"><div><h2>${pl(H.length,'жилой комплекс','жилых комплекса','жилых комплексов')} рядом</h2></div></div><div class="body"><div class="cards">${H.map(h=>{const n=(R.find(x=>x.h===h)||{L:h.L}).L.length;return`<article class="card"><button class="open" data-a="zopen" data-v="${h.id}">${h.br?`<span class="dev"><img src="${IMG['logo'+h.br[1]]}" alt=""><span>${h.br[0]}<small>Застройщик</small></span></span>`:''}<span class="ph"><img src="${IMG['p'+h.pic]}" alt=""><span class="bdg"><span class="bd w${h.dn?'':' bl'}"><i></i>${h.st}</span>${viewed.has(h.id)?`<span class="bd k">${ico('Interface / Check_Big|16',1,12)}Вы смотрели</span>`:''}</span></span><span class="prc">${h.nm}</span>${h.sq?`<span style="color:var(--b);font-weight:500">от${NB}${som(h.sq)} за${NB}м²</span>`:''}<span class="mt">Бишкек, ${h.ad} · ${n?ads(n):'нет объявлений'}</span></button><div class="acts" style="grid-template-columns:1fr 1fr;gap:12px"><button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button></div></article>`}).join('')}</div></div></section>`},
  /* страница ЖК: как в 2.0-House.kg 8083:580335, без отзывов и заявки на подбор */
  zhk(o,el){const h=HM.get(o.id),r=(R.find(x=>x.h===h)||{L:h.L}).L,L=order(r),mn=r.length&&Math.min(...r.map(l=>l.som));
   el.innerHTML=`<div class="full zp" role="dialog" aria-label="${h.nm}"><div class="hd">${stat}<div class="tb"><button data-a="back" aria-label="Назад">${I.back}</button><i></i><button data-a="share" aria-label="Поделиться">${I.share}</button></div></div><div class="body"><div class="cov"><img src="${IMG['p'+h.pic]}" alt=""></div>
@@ -2023,7 +2030,7 @@ const A={
  clear:()=>{const v=viewed,s=seen;viewed=new Set();seen=new Set();draw();listV='';toast('История просмотров очищена',()=>{viewed=v;seen=s;draw();listV=''})},
  undo:()=>{snack.hidden=true;undo&&undo()},
  draw:()=>drawing?setDraw(false):area?clearArea()||setDraw(true):setDraw(true),undraw:clearArea,
- ad:v=>push({over:[...S.over,{t:'ad',id:+v}]}),zads:v=>push({over:[...S.over,{t:'house',id:v}]}),
+ ad:v=>push({over:[...S.over,{t:'ad',id:+v}]}),zopen:v=>push({over:[...S.over,{t:'zhk',id:v}]}),zads:v=>push({over:[...S.over,{t:'house',id:v}]}),
  sort:()=>push({over:[...S.over,{t:'sort'}]}),
  flt:()=>openF(),fprice:()=>openF('#fp'),frooms:()=>openF('#fr'),
  dist:()=>push({over:[{t:'dist'}]}),ddist:()=>push({over:[...S.over,{t:'dist',d:1}]}),st:()=>push({over:[{t:'st'}]}),kl:()=>push({over:[{t:'kl'}]}),
