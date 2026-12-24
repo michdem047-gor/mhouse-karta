@@ -1189,14 +1189,13 @@ h1,h2,h3,p{margin:0}svg{display:block;flex:none}[hidden]{display:none!important}
 /* ЖК: зелёный как у Циан (выбор владельца), чтобы не путать с синими домами */
 /* в светлой теме готового токена нет: --surface-container-green там светлый */
 .pin.zk{--c:#2d960c}
-.pin.far .dot{left:-8px;top:-8px;width:16px;height:16px;border-width:2px;box-shadow:0 1px 3px rgb(0 0 0/25%)}.pin.far .hit{left:-18px;top:-18px;width:36px;height:36px}
 .pin.vw{--c:var(--mut);--fg:var(--mut)}.pin.vw .cap b{background:var(--soft);color:var(--mut)}
 .pin.gr .cap{height:32px;padding:0 10px;min-width:32px;justify-content:center;background:var(--c);color:#fff}
 .pin.gr .cap{font-weight:600}
 .pin.se{--bg:var(--c);--fg:#fff}.pin.se .cap b{background:#fff;color:var(--tx)}
 /* ЖК: размеры как в House DS, Map / Pin → Complex, Complex count, Complex dot */
 .pin.zk .cap{bottom:9px;height:28px;padding:0 8px 0 4px;font:600 13px/16px "House-Lato";box-shadow:0 4px 14px rgb(0 0 0/15%)}.pin.zk .cap b{margin:0;font-weight:600}
-.pin.zk.gr .cap{padding:0 8px;min-width:28px}.pin.zk.far .dot{border-width:1.5px}
+.pin.zk .cap .nm:first-child{padding-left:4px}.pin.zk.gr .cap{padding:0 8px;min-width:28px}
 .pin.zk.se .cap b{color:var(--c)}.pin.zk.se .cap>svg,.pin.zk.se .cap>svg *{color:#fff;fill:#fff}
 .pin.br{--c:var(--g)}.pin.br .cap{width:36px;height:36px;padding:2px;box-shadow:inset 0 0 0 2px var(--c),0 2px 6px rgb(0 0 0/20%);background:#fff}.pin.br img{width:32px;height:32px;border-radius:50%;object-fit:cover;border:1px solid #fff}
 .pin.br.se .cap{width:44px;height:44px;box-shadow:inset 0 0 0 4px var(--c),0 2px 6px rgb(0 0 0/20%);padding:4px}.pin.br.se img{width:36px;height:36px}
@@ -1293,6 +1292,10 @@ hr{border:0;border-top:1px solid var(--ln);margin:8px 16px}
 .lg{position:relative;background:var(--surface-container-info-soft);border-radius:12px;padding:14px 12px 12px;margin:0 0 16px;display:grid;gap:8px}.lg b{font-weight:600;padding-right:36px}.lg .ib{position:absolute;right:4px;top:2px;margin:0}
 .emp{padding:72px 32px;text-align:center;color:var(--mut)}.emp b{display:block;color:var(--tx);font:600 16px/22px "House-Lato";margin-bottom:4px}
 .sv{width:100%;display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--soft)}.sv span{flex:1}.sv small{display:block;color:var(--mut);font-size:12px;line-height:16px}
+.zp{background:var(--surface-page-secondary-background)}.zp .sec{background:var(--w)}.zp .cov{position:relative;height:300px;overflow:hidden}.zp .cov>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.zp .cov::after{content:"";position:absolute;inset:0 0 auto;height:120px;background:linear-gradient(rgb(0 0 0/55%),transparent)}.zp .hd{position:absolute;inset:0 0 auto;z-index:2;pointer-events:none}.zp .hd .stat{background:none;color:#fff}.zp .hd .tb{padding:calc(4px + env(safe-area-inset-top)) 8px 0;height:auto}.zp .hd button{pointer-events:auto;position:relative}.zp .hd button::before{content:"";position:absolute;inset:4px;border-radius:50%;background:rgb(0 0 0/45%)}.zp .hd svg{position:relative}.zp .hd svg *{stroke:#fff}
+.zp .top .mt+.adr{margin-top:12px}
+.zp .top{position:relative;z-index:1;margin-top:-14px;border-radius:14px 14px 0 0;padding-top:18px}.zp h1{font:600 20px/26px "House-Lato"}.zp .from{color:var(--b);font:600 17px/22px "House-Lato";margin:10px 0 12px}.zp .top .mt{font-size:13px;margin-top:4px}
+.hs{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none;scroll-snap-type:x proximity;scroll-padding:0 16px}.hs::-webkit-scrollbar{display:none}.hs .card{flex:0 0 168px;scroll-snap-align:start}.hs .ph{aspect-ratio:168/125}.hs .ttl{font-weight:400;font-size:13px}
 .dev{display:flex;align-items:center;gap:8px;margin-bottom:8px}.dev img{width:36px;height:36px;border-radius:var(--r)}.dev small{display:block;color:var(--mut);font-size:11px;line-height:14px}
 
 @media(min-width:500px){
@@ -1826,40 +1829,29 @@ let poly=null;const mks=new Map();let prev=null,pz=null;
 /* Далеко — только числа. Ближе — группы и отдельные дома, продвижение отделяется раньше. С 17-го масштаба каждый дом отдельно */
 const lvl=z=>z<13.5?0:z<15?1:z<17?2:3;
 let cache={};
-/* ЖК: рядом никого — число и название на любом масштабе. Стоят вплотную: издалека точки, ближе — группа с общим числом. Логотипы в группы не входят */
+/* ЖК: один — число объявлений и название на любом масштабе. Стоят вплотную — кружок с числом ЖК. Логотипы в группы не входят */
 const mc=document.createElement('canvas').getContext('2d');
-const ZF=13;/* ниже этого масштаба ЖК без названия — точки */
-function complexes(z){mc.font='600 13px House-Lato';const far=z<ZF;
+function complexes(z){mc.font='600 13px House-Lato';
  let U=R.map(o=>{const p=map.project(o.h.ll,z);return{m:[{...o,x:p.x,y:p.y}],br:!!o.h.br}});
  const cw=n=>Math.max(28,16+Math.ceil(mc.measureText(nf(n)).width));/* ширина кружка с числом */
  const calc=g=>{const n=g.m.length;g.n=count(g.m);g.one=n===1;g.x=g.m.reduce((s,p)=>s+p.x,0)/n;g.y=g.m.reduce((s,p)=>s+p.y,0)/n;g.id=(g.one?'':'gz:')+g.m.map(p=>p.h.id).sort().join();g.nm=false;g.sx=0;
-  g.w=g.br?36:g.one?16+Math.max(22,8+mc.measureText(g.n).width)+Math.min(130,mc.measureText(g.m[0].h.nm).width)+(g.m[0].L.some(l=>fav.has(l.id))?16:0):cw(g.n)};
+  g.w=g.br?36:g.one?(g.n?16+Math.max(22,8+mc.measureText(g.n).width):16)+Math.min(130,mc.measureText(g.m[0].h.nm).width)+(g.m[0].L.some(l=>fav.has(l.id))?16:0):cw(n)};
  const cap=(g,sx=g.sx)=>[g.x+sx-g.w/2,g.y-(g.br?47:37),g.x+sx+g.w/2,g.y-(g.br?11:9)],dot=(g,r)=>[g.x-r,g.y-r,g.x+r,g.y+r];
  const hit=(a,b,k)=>a[0]<b[2]+k&&b[0]<a[2]+k&&a[1]<b[3]+k&&b[1]<a[3]+k,near=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  U.forEach(calc);U.sort((a,b)=>b.br-a.br||b.n-a.n||(a.id<b.id?-1:1));
- /* сначала названия: по центру, иначе со сдвигом вправо или влево от точки */
- const put=U.filter(g=>g.br);let rest=[];
- for(const g of U){if(g.br)continue;const s=g.w/2-18,sx=[0,s,-s].find(d=>{const c=cap(g,d);return!put.some(q=>hit(c,cap(q),3))&&!U.some(q=>q!==g&&hit(c,dot(q,far?8:5),1))});
-  if(sx!==undefined){g.sx=sx;g.nm=true;put.push(g)}else rest.push(g)}
- /* издалека — точки */
- if(far){const bs=U.filter(g=>g.br);/* точку под логотипом сдвинуть к его краю, чтобы ЖК не пропадал */
-  for(const g of rest){const under=x=>bs.find(b=>hit([x-6,g.y-6,x+6,g.y+6],cap(b),0));if(!under(g.x))continue;
-   const x=[...Array(30).keys()].flatMap(i=>[g.x+i*2,g.x-i*2]).find(x=>!under(x)&&!rest.some(q=>q!==g&&Math.hypot(q.x-x,q.y-g.y)<14)&&!put.some(q=>!q.br&&hit([x-8,g.y-8,x+8,g.y+8],cap(q),0)));if(x!==undefined)g.x=x}
-  return[...put,...rest]}
- /* ближе видны все: каждому хотя бы кружок с числом; кружки, которые налезли друг на друга, — одно общее число; кому хватает места — название */
- const brs=U.filter(g=>g.br),ci=g=>{g.nm=false;g.sx=0;g.w=cw(g.n)};
- let C=U.filter(g=>!g.br);C.forEach(ci);
- const free=(g,o)=>[0,6,-6,12,-12,18,-18].find(d=>{const c=cap(g,d);return!o.some(q=>hit(c,cap(q),2))});
- for(;;){let best=null;for(let i=0;i<C.length;i++)for(let k=i+1;k<C.length;k++){const a=C[i],b=C[k];if(!hit(cap(a),cap(b),2))continue;
-   const o=[...brs,...C.filter(q=>q!==a&&q!==b)];let ok=false;
-   for(const d of[4,8,12,16]){const s=a.x<b.x?-d:d,ca=cap(a,s),cb=cap(b,-s);if(!hit(ca,cb,2)&&!o.some(q=>hit(ca,cap(q),2)||hit(cb,cap(q),2))){a.sx=s;b.sx=-s;ok=true;break}}
-   if(ok)continue;const d=near(a,b);if(!best||d<best.d)best={a,b,d}}
-  if(!best)break;const g={m:[...best.a.m,...best.b.m]};calc(g);ci(g);C=C.filter(q=>q!==best.a&&q!==best.b);C.push(g)}
- for(const g of C)if(brs.some(q=>hit(cap(g),cap(q),2))){const d=free(g,[...brs,...C.filter(q=>q!==g)]);if(d!==undefined)g.sx=d}
- C.sort((a,b)=>b.n-a.n||(a.id<b.id?-1:1));
- for(const g of C){if(!g.one)continue;const w0=g.w,s0=g.sx;calc(g);const s=g.w/2-18,all=[...brs,...C.filter(q=>q!==g)];
-  const d=[0,s/2,-s/2,s,-s].find(d=>{const c=cap(g,d);return!all.some(q=>hit(c,cap(q),3)||hit(c,dot(q,5),1))});
-  if(d!==undefined){g.sx=d;g.nm=true}else{ci(g);g.w=w0;g.sx=s0}}
+ /* одиночный ЖК всегда с названием; кому не хватило места — в группу с ближайшим ЖК, в кружке число ЖК */
+ const brs=U.filter(g=>g.br);let C=U.filter(g=>!g.br);const first=new Set(),stuck=new Set();
+ for(;;){const put=[...brs];let bad=null;
+  C.sort((a,b)=>first.has(b.id)-first.has(a.id)||a.one-b.one||b.n-a.n||(a.id<b.id?-1:1));
+  for(const g of C){const s=Math.max(0,g.w/2-(g.one?18:9)),ok=d=>{const c=cap(g,d);return!put.some(q=>hit(c,cap(q),3)||hit(c,dot(q,5),1)||hit(cap(q),dot(g,5),1))};let d;
+   /* группа стоит в центре, а если там занято — на месте одного из своих ЖК */
+   for(const p of g.one?[g]:[{x:g.cx,y:g.cy},...g.m.map(p=>({x:p.x,y:p.y})).sort((a,b)=>Math.hypot(a.x-g.cx,a.y-g.cy)-Math.hypot(b.x-g.cx,b.y-g.cy))]){g.x=p.x;g.y=p.y;d=[0,s/2,-s/2,s,-s].find(ok);if(d!==undefined)break}
+   if(d===undefined&&!stuck.has(g.id)){bad=g;break}g.sx=d||0;g.nm=g.one;put.push(g)}
+  if(!bad)break;
+  if(!first.has(bad.id)){first.add(bad.id);continue}
+  const o=C.filter(q=>q!==bad).sort((a,b)=>near(a,bad)-near(b,bad)||a.m.length-b.m.length)[0];
+  if(!o||near(o,bad)>110){stuck.add(bad.id);continue}
+  const g={m:[...bad.m,...o.m]};calc(g);g.cx=g.x;g.cy=g.y;C=C.filter(q=>q!==bad&&q!==o);C.push(g)}
  return[...brs,...C]}
 function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.k==='z')return complexes(z);
  const v=lvl(z),P=R.map(o=>{const p=map.project(o.h.ll,z);return{...o,x:p.x,y:p.y,pr:o.L.some(l=>l.pr),or:o.L.some(l=>l.or)}});
@@ -1873,11 +1865,11 @@ function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.
  if(v===1||v===2)for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i],b=G[j],fr=g=>v===2&&g.m[0].pr;if(fr(a)||fr(b)||a.one&&b.one&&v===2)continue;if(Math.abs(a.x-b.x)<(a.one||b.one?74:48)&&Math.abs(a.y-b.y)<40){a.m.push(...b.m);put(a);G.splice(j,1);j=i}}
  cache={key,v:G,z};return G}
 function pinHtml(g){const v=lvl(map.getZoom());
- if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${F.k==='z'?' zk':''}${vw?' vw':''}${pr?' pr':''}`,`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${nf(g.n)}</span>`,`Группа, ${ads(g.n)}`]}
+ if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${F.k==='z'?' zk':''}${vw?' vw':''}${pr?' pr':''}`,`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${nf(F.k==='z'?g.m.length:g.n)}</span>`,F.k==='z'?pl(g.m.length,'жилой комплекс','жилых комплекса','жилых комплексов'):`Группа, ${ads(g.n)}`]}
  const p=g.m[0],h=p.h,n=p.L.length,vw=viewed.has(h.id)&&selId!==h.id,se=selId===h.id;
  const hs=p.L.some(l=>fav.has(l.id))?I.heartR:'',mn=p.L.some(mine)?I.mine:'';
  if(h.br)return[`pin br${vw?' vw':''}${se?' se':''}`,`<span class="cap"><img src="${IMG['logo'+h.br[1]]}" alt=""></span>`,`${h.nm}, ${h.br[0]}, ${ads(n)}`];
- if(h.k==='z'){const nm=g.nm||se,far=!nm&&map.getZoom()<ZF;return[`pin zk${nm?'':far?' far':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:far?'':`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
+ if(h.k==='z')return[`pin zk${vw?' vw':''}${se?' se':''}`,`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${n?`<b>${n}</b>`:''}<span class="nm">${h.nm}</span>${hs}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`];
  const cl=`pin${p.or?' or':''}${p.pr&&!vw&&!se?' pr':''}${vw?' vw':''}${se?' se':''}`,min=Math.min(...p.L.map(l=>l.us));
  return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}<span>${n>1?'от'+NB:''}${usd(min)}</span>${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
 function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.25),keep=new Set();
@@ -1935,13 +1927,20 @@ function chips(){const c=(a,t,on)=>`<button class="chip${on?' on':''}" data-a="$
  $$('.sq').forEach(e=>e.innerHTML=I.flt+(fn()?`<i>${fn()}</i>`:''));$$('.fld input').forEach(e=>{if(e!==document.activeElement)e.value=F.q})}
 function pick(title,opts,cur){return`<button class="veil" data-a="back" aria-label="Закрыть"></button><section class="sheet" role="dialog" aria-label="${title}"><div class="grab"></div><div class="sh"><h2>${title}</h2></div><div class="body">${opts.map(([v,t])=>`<button class="opt" data-a="pick" data-v="${v}" aria-pressed="${v===String(cur)}">${t}${v===String(cur)?ico('Interface / Check_Big|16',0,24):''}</button>`).join('')}</div></section>`}
 const stat='<div class="stat" aria-hidden="true"><span>9:41</span><i></i></div>';
+function miniMap(el,ll){setTimeout(()=>{const e=$('.mini>div',el);if(!e||!e.isConnected)return;const mm=L.map(e,{zoomControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomSnap:.5}).setView(ll,15.5);mm.attributionControl.setPrefix('');base(mm);
+   L.marker(ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'mk',iconSize:[0,0],html:'<svg class="mp" viewBox="0 0 34 46"><path d="M17 0a17 17 0 0 0-17 17c0 11 12 17 17 24 5-7 17-13 17-24A17 17 0 0 0 17 0z" fill="#006cd8"/><circle cx="17" cy="17" r="11" fill="#fff"/><path d="m10.500 17 6.500-5.500 6.500 5.500M12.500 16v7h9v-7" fill="none" stroke="#006cd8" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="43" r="2.600" fill="#006cd8"/></svg>'})}).addTo(mm);el._mm=mm},320)}
 const V={
  house(o,el){const h=HM.get(o.id),r=(R.find(x=>x.h===h)||{L:h.L}).L;
   el.innerHTML=`<button class="veil" data-a="back" aria-label="Закрыть список"></button><section class="sheet${r.length>1?' tall':''}" role="dialog" aria-label="Объявления в доме"><div class="grab"></div><div class="sh"><div><h2>${h.nm?'В'+NB+h.nm+' ':'В'+NB+'доме '}${ads(r.length)}</h2><p>${h.ad}</p></div>${r.length>1?`<button class="ib" data-a="sort" aria-label="Сортировка">${I.sort}</button>`:''}</div><div class="body"><div class="cards"></div></div></section>`;
   feed($('.cards',el),order(r),$('.body',el))},
- zhk(o,el){const h=HM.get(o.id),r=(R.find(x=>x.h===h)||{L:h.L}).L;
-  el.innerHTML=`<button class="veil" data-a="back" aria-label="Закрыть карточку"></button><section class="sheet" role="dialog" aria-label="${h.nm}"><div class="grab"></div><div class="body" style="padding-top:10px">${h.br?`<div class="dev"><img src="${IMG['logo'+h.br[1]]}" alt=""><span>${h.br[0]}<small>Застройщик</small></span></div>`:''}<div class="ph"><img src="${IMG['p'+h.pic]}" alt=""><span class="bdg"><span class="bd w${h.dn?'':' bl'}"><i></i>${h.st}</span>${o.was?`<span class="bd k">${ico('Interface / Check_Big|16',1,12)}Вы смотрели</span>`:''}</span></div>
-<h2 style="font:600 18px/24px 'House-Lato';margin-top:12px">${h.nm}</h2>${h.sq?`<p style="color:var(--b);font-weight:500">от${NB}${som(h.sq)} за${NB}м²</p>`:''}<p class="mt" style="margin:4px 0 12px">Бишкек, ${h.ad}</p><div class="acts" style="grid-template-columns:1fr 1fr;gap:12px"><button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button></div>${r.length?`<button class="btn s" style="width:100%;margin-top:12px" data-a="zads" data-v="${h.id}">Посмотреть ${ads(r.length)}</button>`:`<p style="margin-top:16px;text-align:center;color:var(--mut)">Сейчас нет объявлений</p>`}</div></section>`},
+ /* страница ЖК: как в 2.0-House.kg 8083:580335, без отзывов и заявки на подбор */
+ zhk(o,el){const h=HM.get(o.id),r=(R.find(x=>x.h===h)||{L:h.L}).L,L=order(r),mn=r.length&&Math.min(...r.map(l=>l.som));
+  el.innerHTML=`<div class="full zp" role="dialog" aria-label="${h.nm}"><div class="hd">${stat}<div class="tb"><button data-a="back" aria-label="Назад">${I.back}</button><i></i><button data-a="share" aria-label="Поделиться">${I.share}</button></div></div><div class="body"><div class="cov"><img src="${IMG['p'+h.pic]}" alt=""></div>
+<div class="sec top"><h1>${h.nm}</h1><p class="mt">${h.st}${h.sq?`<span>от${NB}${som(h.sq)} за${NB}м²</span>`:''}</p>${mn?`<p class="from">квартиры от${NB}${som(mn)}</p>`:''}<div class="adr">${I.loc}Бишкек, ${h.ad}</div><div class="mini"><div style="position:absolute;inset:0"></div><button data-a="onmap" data-v="${h.id}" aria-label="Показать на карте"></button></div></div>
+<div class="sec t"><h2>О${NB}${h.nm}</h2><div class="kv">${[[h.dn?'Статус':'Срок сдачи',h.dn?'Сдан':h.st.replace('Сдача во ','')],['Класс',h.kl],...(h.L[0]?[['Этажность',h.L[0].fl]]:[]),['Район',h.ds]].map(([a,b])=>`<span>${a}</span><b style="font-weight:500">${b}</b>`).join('')}</div></div>
+<div class="sec t"><h2>${r.length?ads(r.length)+' в'+NB+'этом ЖК':'Сейчас нет объявлений'}</h2>${r.length?`<div class="hs">${L.slice(0,6).map(small).join('')}</div>${r.length>1?`<button class="btn s" style="width:100%;margin-top:16px" data-a="zads" data-v="${h.id}">Все объявления (${r.length})</button>`:''}`:`<p>${glue('Когда в этом ЖК появятся квартиры на продажу, они будут здесь')}</p>`}</div>
+${h.br?`<div class="sec t"><h2>Застройщик</h2><div class="sel"><span class="av"><img src="${IMG['logo'+h.br[1]]}" alt=""></span><span>${h.br[0]}</span></div></div>`:''}</div>
+<div class="f2"><button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn gs" data-a="wa">${I.wa}Написать</button></div></div>`;miniMap(el,h.ll)},
  sort(o,el){el.innerHTML=pick('Сортировать',SORT.map((t,i)=>[String(i),glue(t)]),sortBy)},
  dist(o,el){el.innerHTML=pick('Районы',[['','Весь Бишкек'],...Object.keys(DK).map(d=>[d,d+' район'])],o.d?D.ds:F.ds)},
  st(o,el){el.innerHTML=pick('Статус объекта',[['','Любой'],['Сдан','Сдан'],['Строится','Строится']],F.st)},
@@ -1971,8 +1970,7 @@ ${m?'':`<button class="ipo" data-a="no" data-v="Ипотека в${NB}прото
 <div class="sec t"><h2>Продавец</h2><div class="sel"><span class="av">${h.br?`<img src="${IMG['logo'+h.br[1]]}" alt="">`:m?'Вы':l.who[0][0]}</span><span>${m?'Вы':l.who[0].replace(', риелтор','')}<small>${l.who[1]?'Застройщик':/риелтор/.test(l.who[0])?'Риелтор':'Продаёт сам'}</small></span></div></div></div>
 ${m?`<div class="f2" style="grid-template-columns:1fr"><button class="btn g" data-a="no" data-v="Продвижение в этом прототипе не открывается">Продать быстрее</button></div>`:`<div class="f2"><button class="btn g" data-a="call">${I.call}Позвонить</button><button class="btn bs" data-a="chat">${I.msg}Написать</button></div>`}</div>`;
   const g=$('.gs',el);g.onscroll=()=>{$('.cnt',el).textContent=`${Math.min(l.ph.length,Math.round(g.scrollLeft/($('img',g).offsetWidth+6))+1)} из ${l.ph.length}`};
-  setTimeout(()=>{const e=$('.mini>div',el);if(!e||!e.isConnected)return;const mm=L.map(e,{zoomControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,zoomSnap:.5}).setView(h.ll,15.5);mm.attributionControl.setPrefix('');base(mm);
-   L.marker(h.ll,{interactive:false,keyboard:false,icon:L.divIcon({className:'mk',iconSize:[0,0],html:'<svg class="mp" viewBox="0 0 34 46"><path d="M17 0a17 17 0 0 0-17 17c0 11 12 17 17 24 5-7 17-13 17-24A17 17 0 0 0 17 0z" fill="#006cd8"/><circle cx="17" cy="17" r="11" fill="#fff"/><path d="m10.500 17 6.500-5.500 6.500 5.500M12.500 16v7h9v-7" fill="none" stroke="#006cd8" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"/><circle cx="17" cy="43" r="2.600" fill="#006cd8"/></svg>'})}).addTo(mm);el._mm=mm},320)}
+  miniMap(el,h.ll)}
 };
 const bigLike=id=>fav.has(id)?liked(1).replace(/width="20" height="20"/,'width="26" height="26"'):I.heart;
 const fcount=el=>{const n=count(find(D,area));$('[data-a=apply]',el).textContent=n?'Показать '+ads(n):'Нет таких объявлений'};
