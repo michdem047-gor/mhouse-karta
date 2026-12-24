@@ -1216,7 +1216,7 @@ h1,h2,h3,p{margin:0}svg{display:block;flex:none}[hidden]{display:none!important}
 @keyframes fa{from{opacity:0}}
 .sheet{position:absolute;left:0;right:0;bottom:0;max-height:min(82%,680px);display:flex;flex-direction:column;background:var(--w);border-radius:16px 16px 0 0;animation:up .3s cubic-bezier(.2,.8,.3,1) both;transition:transform .25s}
 @keyframes up{from{transform:translateY(100%)}}
-.sheet.tall{max-height:92%}
+.sheet.tall{max-height:92%}.sheet.tall{height:55%;transition:height .3s cubic-bezier(.2,.8,.3,1)}.sheet.tall:not(.ex) .body{overflow-y:hidden}
 .grab{flex:none;height:22px;display:grid;place-items:start center;padding-top:4px;touch-action:none;margin-bottom:-6px;cursor:grab}.grab::before{content:"";width:48px;height:3px;border-radius:2px;background:var(--soft)}
 .full{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--w);animation:rt .28s cubic-bezier(.2,.8,.3,1) both}@keyframes rt{from{transform:translateX(100%)}}
 .lay.out{pointer-events:none}.lay.out .veil{animation:fo .2s both}.lay.out .sheet{animation:do .22s ease-in both}.lay.out .full{animation:ro .22s ease-in both}
@@ -1996,8 +1996,20 @@ function sync(){let i=0;while(i<layers.length&&same(layers[i].o,S.over[i]))i++;
  $$('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===(S.base==='fav'?'fav':S.base==='home'?'search':'search')));
  if(S.base==='map'){const c=map.getCenter(),z=map.getZoom(),was=map.getSize().x;map.invalidateSize({pan:false});if(!was)map.setView(c,z,{animate:false});if(!baseOn){baseOn=true;base(map)}if(fit){const b=fit;fit=null;b()}draw()}
  if(S.base==='list'&&listV!==ver+'|'+sortBy)drawList();if(S.base==='fav')drawFav()}
+/* шторка со списком: сначала на половину экрана; прокрутка вверх или потянуть за край — на весь экран; вниз — обратно на половину, ещё ниже — закрыть */
+function tall(el,s){const b=$('.body',s),H=()=>el.clientHeight,half=()=>Math.round(H()*.55),max=()=>Math.round(H()*.92);let ex=!!el._ex,h=0,ox=0;
+ const set=v=>{ex=el._ex=v;s.classList.toggle('ex',v);s.style.height=v?'92%':'55%'};set(ex);
+ const start=()=>{h=s.offsetHeight;s.style.animation='none';s.style.transition='none'};
+ const move=d=>{const v=h+d;s.style.height=Math.max(0,Math.min(max(),v))+'px';ox=Math.max(0,v-max());if(ox)b.scrollTop=ox};
+ const end=d=>{const v=h+d;s.style.transition='';if(v<half()-80&&(!ex||v<half()*.6)){el.style.visibility='hidden';return history.back()}void s.offsetHeight;set(Math.abs(d)<24?ex:d>0?true:v>max()-24)};
+ for(const g of[$('.grab',s),$('.sh',s)]){let y=null;g.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y=e.clientY;g.setPointerCapture(e.pointerId);start()});g.addEventListener('pointermove',e=>{if(y!==null)move(y-e.clientY)});const up=e=>{if(y===null)return;const d=e.type==='pointercancel'?0:y-e.clientY;y=null;end(d)};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}
+ let y0=null,on=false,d=0;
+ b.addEventListener('touchstart',e=>{y0=e.touches.length===1?e.touches[0].clientY:null;on=false;d=0},{passive:true});
+ b.addEventListener('touchmove',e=>{if(y0===null)return;const q=y0-e.touches[0].clientY;if(!on){if(ex&&(q>=0||b.scrollTop>0)){y0=null;return}if(Math.abs(q)<6){if(e.cancelable)e.preventDefault();return}on=true;start()}if(e.cancelable)e.preventDefault();d=q;move(d)},{passive:false});
+ const te=()=>{if(on)end(d);on=false;y0=null};b.addEventListener('touchend',te);b.addEventListener('touchcancel',te);
+ let lock=0;b.addEventListener('wheel',e=>{const t=Date.now();if(t<lock)return e.preventDefault();if(!ex&&e.deltaY>0){e.preventDefault();lock=t+350;s.style.animation='none';set(true)}else if(ex&&e.deltaY<0&&b.scrollTop<=0){e.preventDefault();lock=t+350;set(false)}else if(!ex)e.preventDefault()},{passive:false})}
 /* шторку можно смахнуть вниз */
-function grab(el){const s=$('.sheet',el);for(const g of[$('.grab',el),$('.sh',el)].filter(Boolean)){let y0=null;g.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;g.setPointerCapture(e.pointerId);s.style.transition='none';s.style.animation='none'});g.addEventListener('pointermove',e=>{if(y0!==null)s.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});const up=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;s.style.transition='';if(d>80){el.style.setProperty('visibility','hidden');history.back()}else s.style.transform=''};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}}
+function grab(el){const s=$('.sheet',el);if(s.classList.contains('tall'))return tall(el,s);for(const g of[$('.grab',el),$('.sh',el)].filter(Boolean)){let y0=null;g.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;y0=e.clientY;g.setPointerCapture(e.pointerId);s.style.transition='none';s.style.animation='none'});g.addEventListener('pointermove',e=>{if(y0!==null)s.style.transform=`translateY(${Math.max(0,e.clientY-y0)}px)`});const up=e=>{if(y0===null)return;const d=e.clientY-y0;y0=null;s.style.transition='';if(d>80){el.style.setProperty('visibility','hidden');history.back()}else s.style.transform=''};g.addEventListener('pointerup',up);g.addEventListener('pointercancel',up)}}
 
 let fit=null,listV='',lastW='';
 const fitAll=()=>{if(!R.length)return;map.flyToBounds(L.latLngBounds(R.map(o=>o.h.ll)).pad(.08),{duration:.7,maxZoom:17})};
