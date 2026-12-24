@@ -1824,7 +1824,8 @@ const lvl=z=>z<13.5?0:z<15?1:z<17?2:3;
 let cache={};
 /* ЖК: рядом никого — число и название на любом масштабе. Стоят вплотную: издалека точки, ближе — группа с общим числом. Логотипы в группы не входят */
 const mc=document.createElement('canvas').getContext('2d');
-function complexes(z){mc.font='500 14px House-Lato';const far=lvl(z)<1;
+const ZF=13;/* ниже этого масштаба ЖК без названия — точки */
+function complexes(z){mc.font='500 14px House-Lato';const far=z<ZF;
  let U=R.map(o=>{const p=map.project(o.h.ll,z);return{m:[{...o,x:p.x,y:p.y}],br:!!o.h.br}});
  const calc=g=>{const n=g.m.length;g.n=count(g.m);g.one=n===1;g.x=g.m.reduce((s,p)=>s+p.x,0)/n;g.y=g.m.reduce((s,p)=>s+p.y,0)/n;g.id=(g.one?'':'gz:')+g.m.map(p=>p.h.id).sort().join();g.nm=false;g.sx=0;
   g.w=g.br?36:g.one?42+Math.min(130,mc.measureText(g.m[0].h.nm).width)+(g.m[0].L.some(l=>fav.has(l.id))?16:0):g.n>99?46:g.n>9?38:32};
@@ -1835,11 +1836,26 @@ function complexes(z){mc.font='500 14px House-Lato';const far=lvl(z)<1;
  const put=U.filter(g=>g.br);let rest=[];
  for(const g of U){if(g.br)continue;const s=g.w/2-18,sx=[0,s,-s].find(d=>{const c=cap(g,d);return!put.some(q=>hit(c,cap(q),3))&&!U.some(q=>q!==g&&hit(c,dot(q,far?8:5),1))});
   if(sx!==undefined){g.sx=sx;g.nm=true;put.push(g)}else rest.push(g)}
- /* кому места не хватило: соседи собираются в группу, одиночки остаются точкой */
- if(!far)for(const no=new Set();;){let best=null;for(const a of rest)for(const b of rest)if(a.id<b.id&&!no.has(a.id+b.id)){const d=near(a,b);if(d<90&&(!best||d<best.d))best={a,b,d}}
-  if(!best)break;const{a,b}=best,g={m:[...a.m,...b.m]};calc(g);const c=cap(g),oth=rest.filter(q=>q!==a&&q!==b);
-  if(put.some(q=>hit(c,cap(q),2)||hit(c,dot(q,5),1)||hit(dot(g,5),cap(q),1))||oth.some(q=>q.one?hit(c,dot(q,8),1):hit(c,cap(q),2)))no.add(a.id+b.id);else rest=[...oth,g]}
- return[...put,...rest]}
+ /* издалека — точки */
+ if(far){const bs=U.filter(g=>g.br);/* точку под логотипом сдвинуть к его краю, чтобы ЖК не пропадал */
+  for(const g of rest){const under=x=>bs.find(b=>hit([x-6,g.y-6,x+6,g.y+6],cap(b),0));if(!under(g.x))continue;
+   const x=[...Array(30).keys()].flatMap(i=>[g.x+i*2,g.x-i*2]).find(x=>!under(x)&&!rest.some(q=>q!==g&&Math.hypot(q.x-x,q.y-g.y)<14)&&!put.some(q=>!q.br&&hit([x-8,g.y-8,x+8,g.y+8],cap(q),0)));if(x!==undefined)g.x=x}
+  return[...put,...rest]}
+ /* ближе видны все: каждому хотя бы кружок с числом; кружки, которые налезли друг на друга, — одно общее число; кому хватает места — название */
+ const brs=U.filter(g=>g.br),ci=g=>{g.nm=false;g.sx=0;g.w=g.n>99?46:g.n>9?38:32};
+ let C=U.filter(g=>!g.br);C.forEach(ci);
+ const free=(g,o)=>[0,6,-6,12,-12,18,-18].find(d=>{const c=cap(g,d);return!o.some(q=>hit(c,cap(q),2))});
+ for(;;){let best=null;for(let i=0;i<C.length;i++)for(let k=i+1;k<C.length;k++){const a=C[i],b=C[k];if(!hit(cap(a),cap(b),2))continue;
+   const o=[...brs,...C.filter(q=>q!==a&&q!==b)];let ok=false;
+   for(const d of[4,8,12,16]){const s=a.x<b.x?-d:d,ca=cap(a,s),cb=cap(b,-s);if(!hit(ca,cb,2)&&!o.some(q=>hit(ca,cap(q),2)||hit(cb,cap(q),2))){a.sx=s;b.sx=-s;ok=true;break}}
+   if(ok)continue;const d=near(a,b);if(!best||d<best.d)best={a,b,d}}
+  if(!best)break;const g={m:[...best.a.m,...best.b.m]};calc(g);ci(g);C=C.filter(q=>q!==best.a&&q!==best.b);C.push(g)}
+ for(const g of C)if(brs.some(q=>hit(cap(g),cap(q),2))){const d=free(g,[...brs,...C.filter(q=>q!==g)]);if(d!==undefined)g.sx=d}
+ C.sort((a,b)=>b.n-a.n||(a.id<b.id?-1:1));
+ for(const g of C){if(!g.one)continue;const w0=g.w,s0=g.sx;calc(g);const s=g.w/2-18,all=[...brs,...C.filter(q=>q!==g)];
+  const d=[0,s/2,-s/2,s,-s].find(d=>{const c=cap(g,d);return!all.some(q=>hit(c,cap(q),3)||hit(c,dot(q,5),1))});
+  if(d!==undefined){g.sx=d;g.nm=true}else{ci(g);g.w=w0;g.sx=s0}}
+ return[...brs,...C]}
 function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.k==='z')return complexes(z);
  const v=lvl(z),P=R.map(o=>{const p=map.project(o.h.ll,z);return{...o,x:p.x,y:p.y,pr:o.L.some(l=>l.pr),or:o.L.some(l=>l.or)}});
  P.sort((a,b)=>(v===2?b.pr-a.pr:0)||b.L.length-a.L.length||(a.h.id<b.h.id?-1:1));
@@ -1852,11 +1868,11 @@ function clusters(z){const key=ver+'|'+z;if(cache.key===key)return cache.v;if(F.
  if(v===1||v===2)for(let i=0;i<G.length;i++)for(let j=i+1;j<G.length;j++){const a=G[i],b=G[j],fr=g=>v===2&&g.m[0].pr;if(fr(a)||fr(b)||a.one&&b.one&&v===2)continue;if(Math.abs(a.x-b.x)<(a.one||b.one?74:48)&&Math.abs(a.y-b.y)<40){a.m.push(...b.m);put(a);G.splice(j,1);j=i}}
  cache={key,v:G,z};return G}
 function pinHtml(g){const v=lvl(map.getZoom());
- if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${F.k==='z'?' zk':''}${vw?' vw':''}${pr?' pr':''}`,`<span class="cap">${nf(g.n)}</span>`,`Группа, ${ads(g.n)}`]}
+ if(!g.one){const vw=g.m.every(p=>viewed.has(p.h.id)),pr=v>0&&!vw&&g.m.some(p=>p.pr&&!viewed.has(p.h.id));return[`pin gr${F.k==='z'?' zk':''}${vw?' vw':''}${pr?' pr':''}`,`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${nf(g.n)}</span>`,`Группа, ${ads(g.n)}`]}
  const p=g.m[0],h=p.h,n=p.L.length,vw=viewed.has(h.id)&&selId!==h.id,se=selId===h.id;
  const hs=p.L.some(l=>fav.has(l.id))?I.heartR:'',mn=p.L.some(mine)?I.mine:'';
  if(h.br)return[`pin br${vw?' vw':''}${se?' se':''}`,`<span class="cap"><img src="${IMG['logo'+h.br[1]]}" alt=""></span>`,`${h.nm}, ${h.br[0]}, ${ads(n)}`];
- if(h.k==='z'){const nm=g.nm||se,far=!nm;return[`pin zk${nm?'':far?' far':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:far?'':`<span class="cap">${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
+ if(h.k==='z'){const nm=g.nm||se,far=!nm&&map.getZoom()<ZF;return[`pin zk${nm?'':far?' far':' gr'}${vw?' vw':''}${se?' se':''}`,nm?`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}><b>${n}</b><span class="nm">${h.nm}</span>${hs}</span>`:far?'':`<span class="cap"${g.sx?` style="margin-left:${Math.round(g.sx)}px"`:''}>${n}</span>`,`${h.nm}, ${n?ads(n):'нет объявлений'}${vw?', просмотрено':''}`]}
  const cl=`pin${p.or?' or':''}${p.pr&&!vw&&!se?' pr':''}${vw?' vw':''}${se?' se':''}`,min=Math.min(...p.L.map(l=>l.us));
  return[cl,`<span class="cap">${n>1?`<b>${n}</b>`:''}<span>${n>1?'от'+NB:''}${usd(min)}</span>${hs}${mn}</span>`,`${h.nm||h.ad}, ${ads(n)}${vw?', просмотрено':''}`]}
 function draw(anim){const z=map.getZoom(),G=clusters(z),b=map.getBounds().pad(.25),keep=new Set();
